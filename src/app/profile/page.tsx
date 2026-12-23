@@ -18,10 +18,10 @@ import {
 } from "@/components/ui/accordion";
 
 const ProfilePage = () => {
-  const { user } = useUser();
-  const userId = user?.id as string;
+  const { user, isLoaded } = useUser();
+  const userId = user?.id;
 
-  const allPlans = useQuery(api.plans.getUserPlans, { userId });
+  const allPlans = useQuery(api.plans.getUserPlans, userId ? {} : "skip");
   const [selectedPlanId, setSelectedPlanId] = useState<null | string>(null);
 
   const activePlan = allPlans?.find((plan) => plan.isActive);
@@ -30,13 +30,21 @@ const ProfilePage = () => {
     ? allPlans?.find((plan) => plan._id === selectedPlanId)
     : activePlan;
 
+  if (!isLoaded || (userId && allPlans === undefined)) {
+    return (
+      <section className="relative z-10 pt-4 pb-32 container mx-auto px-4">
+        <div className="h-36 rounded-xl border border-border bg-card/60 animate-pulse mb-8" />
+        <div className="h-64 rounded-xl border border-border bg-card/60 animate-pulse" />
+      </section>
+    );
+  }
+
   return (
-    <section className="relative z-10 pt-12 pb-32 flex-grow container mx-auto px-4">
+    <section className="relative z-10 pt-4 pb-32 flex-grow container mx-auto px-4">
       <ProfileHeader user={user} />
 
-      {allPlans && allPlans?.length > 0 ? (
+      {allPlans && allPlans.length > 0 ? (
         <div className="space-y-8">
-          {/* PLAN SELECTOR */}
           <div className="relative backdrop-blur-sm border border-border p-6">
             <CornerElements />
             <div className="flex items-center justify-between mb-4">
@@ -70,8 +78,6 @@ const ProfilePage = () => {
               ))}
             </div>
           </div>
-
-          {/* PLAN DETAILS */}
 
           {currentPlan && (
             <div className="relative backdrop-blur-sm border border-border rounded-lg p-6">

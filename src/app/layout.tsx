@@ -17,8 +17,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "GetFit AI | Build your ideal body",
-  description: "A modern fitness AI platform to become healthier.",
+  title: "GetFit.ai | Personalized AI fitness coaching",
+  description:
+    "Talk with an AI fitness coach to generate a personalized workout and meal plan.",
 };
 
 export default function RootLayout({
@@ -32,7 +33,6 @@ export default function RootLayout({
         <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
           <Navbar />
 
-          {/* GRID BACKGROUND */}
           <div className="fixed inset-0 -z-1">
             <div className="absolute inset-0 bg-gradient-to-b from-background via-background to-background"></div>
             <div className="absolute inset-0 bg-[linear-gradient(var(--cyber-grid-color)_1px,transparent_1px),linear-gradient(90deg,var(--cyber-grid-color)_1px,transparent_1px)] bg-[size:20px_20px]"></div>

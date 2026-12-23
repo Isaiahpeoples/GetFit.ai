@@ -54,6 +54,7 @@
 - 🏋️ **Custom Workouts** – Personalized plans based on user input, goals, and injuries.
 - 🥗 **Smart Meal Plans** – Tailored to dietary needs, allergies, and preferences.
 - 🔐 **Clerk Authentication** – Secure user login via Google, GitHub, or email/password.
+- 👤 **Demo User** – One-click demo sign-in for exploring the coaching flow.
 - 📋 **Program Management** – View history, track active programs, and switch as needed.
 - 📱 **Fully Responsive** – Optimized layout across phones, tablets, and desktops.
 
@@ -64,7 +65,7 @@
 1. **Clone the repository**:
 ```bash
 git clone https://github.com/Isaiahpeoples/GetFit.ai.git
-cd nextjs-store
+cd GetFit.ai
 ```
 
 2. **Install dependencies**:
@@ -83,9 +84,19 @@ CLERK_SECRET_KEY=
 NEXT_PUBLIC_CLERK_SIGN_IN_URL=/sign-in
 NEXT_PUBLIC_CLERK_SIGN_UP_URL=/sign-up
 
+# Optional demo account
+DEMO_USER_EMAIL=demo@getfit.ai
+
 # Vapi Voice AI
 NEXT_PUBLIC_VAPI_WORKFLOW_ID=
 NEXT_PUBLIC_VAPI_API_KEY=
+VAPI_SERVER_SECRET=
+
+# Gemini
+GEMINI_API_KEY=
+
+# Clerk webhook
+CLERK_WEBHOOK_SECRET=
 
 # Convex Database
 CONVEX_DEPLOYMENT=

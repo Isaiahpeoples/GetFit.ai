@@ -1,3 +1,4 @@
+import HowItWorks from "@/components/HowItWorks";
 import TerminalOverlay from "@/components/TerminalOverlay";
 import { Button } from "@/components/ui/button";
 import UserPrograms from "@/components/UserPrograms";
@@ -7,15 +8,13 @@ import Link from "next/link";
 const HomePage = () => {
   return (
     <div className="flex flex-col min-h-screen text-foreground overflow-hidden">
-      <section className="relative z-10 py-24 flex-grow">
+      <section className="relative z-10 py-10 md:py-16 flex-grow">
         <div className="container mx-auto px-4">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center relative">
-            {/* CORNER DECARATION */}
-            <div className="absolute -top-10 left-0 w-40 h-40 border-l-2 border-t-2" />
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center relative">
+            <div className="absolute -top-10 left-0 w-40 h-40 border-l-2 border-t-2 hidden lg:block" />
 
-            {/* LEFT SIDE CONTENT */}
             <div className="lg:col-span-7 space-y-8 relative">
-              <h1 className="text-5xl md:text-6xl lg:text-7xl font-bold tracking-tight">
+              <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold tracking-tight">
                 <div>
                   <span className="text-foreground">Transform</span>
                 </div>
@@ -31,34 +30,31 @@ const HomePage = () => {
                 </div>
               </h1>
 
-              {/* SEPERATOR LINE */}
               <div className="h-px w-full bg-gradient-to-r from-primary via-secondary to-primary opacity-50"></div>
 
-              <p className="text-xl text-muted-foreground w-2/3">
-                Talk to one of our AI assistants to get personalized diet plans and workout routines
-                designed just for you
+              <p className="text-lg md:text-xl text-muted-foreground max-w-xl">
+                Talk with your AI fitness coach to get a personalized diet plan and workout
+                routine designed around your goals, schedule, and limitations.
               </p>
 
-              {/* STATS */}
-              <div className="flex items-center gap-10 py-6 font-mono">
+              <div className="flex flex-wrap items-center gap-6 sm:gap-10 py-2 font-mono">
                 <div className="flex flex-col">
-                  <div className="text-2xl text-primary">500+</div>
-                  <div className="text-xs uppercase tracking-wider">ACTIVE USERS</div>
+                  <div className="text-2xl text-primary">Voice</div>
+                  <div className="text-xs uppercase tracking-wider">COACHING</div>
                 </div>
-                <div className="h-12 w-px bg-gradient-to-b from-transparent via-border to-transparent"></div>
+                <div className="hidden sm:block h-12 w-px bg-gradient-to-b from-transparent via-border to-transparent"></div>
                 <div className="flex flex-col">
-                  <div className="text-2xl text-primary">3min</div>
-                  <div className="text-xs uppercase tracking-wider">GENERATION</div>
+                  <div className="text-2xl text-primary">3 min</div>
+                  <div className="text-xs uppercase tracking-wider">TO A PLAN</div>
                 </div>
-                <div className="h-12 w-px bg-gradient-to-b from-transparent via-border to-transparent"></div>
+                <div className="hidden sm:block h-12 w-px bg-gradient-to-b from-transparent via-border to-transparent"></div>
                 <div className="flex flex-col">
-                  <div className="text-2xl text-primary">100%</div>
-                  <div className="text-xs uppercase tracking-wider">PERSONALIZED</div>
+                  <div className="text-2xl text-primary">Custom</div>
+                  <div className="text-xs uppercase tracking-wider">WORKOUT + DIET</div>
                 </div>
               </div>
 
-              {/* BUTTON */}
-              <div className="flex flex-col sm:flex-row gap-4 pt-6">
+              <div className="flex flex-col sm:flex-row gap-4 pt-2">
                 <Button
                   size="lg"
                   asChild
@@ -72,42 +68,24 @@ const HomePage = () => {
               </div>
             </div>
 
-            {/* RIGHT SIDE CONTENT */}
             <div className="lg:col-span-5 relative">
-              {/* CORNER PIECES */}
-              <div className="absolute -inset-4 pointer-events-none">
+              <div className="absolute -inset-4 pointer-events-none hidden sm:block">
                 <div className="absolute top-0 left-0 w-16 h-16 border-l-2 border-t-2 border-border" />
                 <div className="absolute top-0 right-0 w-16 h-16 border-r-2 border-t-2 border-border" />
                 <div className="absolute bottom-0 left-0 w-16 h-16 border-l-2 border-b-2 border-border" />
                 <div className="absolute bottom-0 right-0 w-16 h-16 border-r-2 border-b-2 border-border" />
               </div>
 
-              {/* IMAGE CONTANINER */}
-              <div className="relative aspect-square max-w-lg mx-auto">
-                <div className="relative overflow-hidden rounded-lg bg-cyber-black">
+              <div className="relative aspect-[4/5] max-w-lg mx-auto">
+                <div className="relative overflow-hidden rounded-lg bg-cyber-black h-full">
                   <img
                     src="/hero-ai3.png"
-                    alt="AI Fitness Coach"
-                    className="size-full object-cover object-center"
+                    alt="GetFit.ai professional fitness coach"
+                    className="size-full object-cover object-top"
                   />
-
-                  {/* SCAN LINE */}
-                  <div className="absolute inset-0 bg-[linear-gradient(transparent_0%,transparent_calc(50%-1px),var(--cyber-glow-primary)_50%,transparent_calc(50%+1px),transparent_100%)] bg-[length:100%_8px] animate-scanline pointer-events-none" />
-
-                  {/* DECORATIONS ON TOP THE IMAGE */}
-                  <div className="absolute inset-0 pointer-events-none">
-
-
-                    {/* Targeting lines */}
-                    <div className="absolute top-1/2 left-0 w-1/6 h-px bg-primary/50" />
-                    <div className="absolute top-1/2 right-0 w-1/6 h-px bg-primary/50" />
-                    <div className="absolute bottom-0 left-1/2 h-1/6 w-px bg-primary/50" />
-                  </div>
-
-                  <div className="absolute inset-0 bg-gradient-to-t from-background via-background/40 to-transparent" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-background/80 via-transparent to-transparent" />
                 </div>
 
-                {/* TERMINAL OVERLAY */}
                 <TerminalOverlay />
               </div>
             </div>
@@ -115,6 +93,7 @@ const HomePage = () => {
         </div>
       </section>
 
+      <HowItWorks />
       <UserPrograms />
     </div>
   );

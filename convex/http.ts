@@ -1,7 +1,7 @@
 import { httpRouter } from "convex/server";
 import { WebhookEvent } from "@clerk/nextjs/server";
 import { Webhook } from "svix";
-import { api } from "./_generated/api";
+import { api, internal } from "./_generated/api";
 import { httpAction } from "./_generated/server";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 
@@ -124,6 +124,20 @@ http.route({
   method: "POST",
   handler: httpAction(async (ctx, request) => {
     try {
+      const expectedSecret = process.env.VAPI_SERVER_SECRET;
+      if (expectedSecret) {
+        const providedSecret =
+          request.headers.get("x-vapi-secret") ||
+          request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
+
+        if (providedSecret !== expectedSecret) {
+          return new Response(JSON.stringify({ success: false, error: "Unauthorized" }), {
+            status: 401,
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+      }
+
       const payload = await request.json();
 
       const {
@@ -137,6 +151,13 @@ http.route({
         fitness_level,
         dietary_restrictions,
       } = payload;
+
+      if (!user_id || typeof user_id !== "string") {
+        return new Response(JSON.stringify({ success: false, error: "Missing user_id" }), {
+          status: 400,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
 
       console.log("Payload is here:", payload);
 
@@ -244,7 +265,7 @@ http.route({
       dietPlan = validateDietPlan(dietPlan);
 
       // save to our DB: CONVEX
-      const planId = await ctx.runMutation(api.plans.createPlan, {
+      const planId = await ctx.runMutation(internal.plans.createPlan, {
         userId: user_id,
         dietPlan,
         isActive: true,
