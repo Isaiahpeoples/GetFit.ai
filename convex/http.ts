@@ -8,6 +8,7 @@ import { GoogleGenerativeAI } from "@google/generative-ai";
 const http = httpRouter();
 
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY!);
+const GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash"];
 
 http.route({
   path: "/clerk-webhook",
@@ -90,14 +91,49 @@ http.route({
   }),
 });
 
-// validate and fix workout plan to ensure it has proper numeric types
+function parseJsonObject(text: string) {
+  const cleaned = text
+    .trim()
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/\s*```$/, "");
+  return JSON.parse(cleaned);
+}
+
+async function generateJson(prompt: string) {
+  let lastError: unknown;
+
+  for (const modelName of GEMINI_MODELS) {
+    try {
+      const model = genAI.getGenerativeModel({
+        model: modelName,
+        generationConfig: {
+          responseMimeType: "application/json",
+        },
+      });
+      const result = await model.generateContent(prompt);
+      return parseJsonObject(result.response.text());
+    } catch (error) {
+      lastError = error;
+      console.error(`Gemini model ${modelName} failed:`, error);
+    }
+  }
+
+  throw lastError instanceof Error ? lastError : new Error(String(lastError));
+}
+
+function asStringList(value: unknown) {
+  if (Array.isArray(value)) return value.map((item) => String(item));
+  if (typeof value === "string" && value.trim()) return [value.trim()];
+  return [];
+}
+
 function validateWorkoutPlan(plan: any) {
   const validatedPlan = {
-    schedule: plan.schedule,
-    exercises: plan.exercises.map((exercise: any) => ({
-      day: exercise.day,
-      routines: exercise.routines.map((routine: any) => ({
-        name: routine.name,
+    schedule: asStringList(plan.schedule),
+    exercises: (plan.exercises ?? []).map((exercise: any) => ({
+      day: String(exercise.day ?? ""),
+      routines: (exercise.routines ?? []).map((routine: any) => ({
+        name: String(routine.name ?? "Exercise"),
         sets: typeof routine.sets === "number" ? routine.sets : parseInt(routine.sets) || 1,
         reps: typeof routine.reps === "number" ? routine.reps : parseInt(routine.reps) || 10,
       })),
@@ -110,10 +146,13 @@ function validateWorkoutPlan(plan: any) {
 function validateDietPlan(plan: any) {
   // only keep the fields we want
   const validatedPlan = {
-    dailyCalories: plan.dailyCalories,
-    meals: plan.meals.map((meal: any) => ({
-      name: meal.name,
-      foods: meal.foods,
+    dailyCalories:
+      typeof plan.dailyCalories === "number"
+        ? plan.dailyCalories
+        : parseInt(plan.dailyCalories) || 2000,
+    meals: (plan.meals ?? []).map((meal: any) => ({
+      name: String(meal.name ?? "Meal"),
+      foods: asStringList(meal.foods),
     })),
   };
   return validatedPlan;
@@ -206,20 +245,11 @@ http.route({
         dietary_restrictions,
       } = intake;
 
-      if (!user_id || typeof user_id !== "string") {
+      if (!user_id) {
         return toolResult(toolCallId, 400, { success: false, error: "Missing user_id" });
       }
 
-      console.log("Payload is here:", payload);
-
-      const model = genAI.getGenerativeModel({
-        model: "gemini-2.0-flash-001",
-        generationConfig: {
-          temperature: 0.4, // lower temperature for more predictable outputs
-          topP: 0.9,
-          responseMimeType: "application/json",
-        },
-      });
+      const userId = String(user_id);
 
       const workoutPrompt = `You are an experienced fitness coach creating a personalized workout plan based on:
       Age: ${age}
@@ -264,13 +294,6 @@ http.route({
       
       DO NOT add any fields that are not in this example. Your response must be a valid JSON object with no additional text.`;
 
-      const workoutResult = await model.generateContent(workoutPrompt);
-      const workoutPlanText = workoutResult.response.text();
-
-      // VALIDATE THE INPUT COMING FROM AI
-      let workoutPlan = JSON.parse(workoutPlanText);
-      workoutPlan = validateWorkoutPlan(workoutPlan);
-
       const dietPrompt = `You are an experienced nutrition coach creating a personalized diet plan based on:
         Age: ${age}
         Height: ${height}
@@ -308,16 +331,17 @@ http.route({
         
         DO NOT add any fields that are not in this example. Your response must be a valid JSON object with no additional text.`;
 
-      const dietResult = await model.generateContent(dietPrompt);
-      const dietPlanText = dietResult.response.text();
+      const [workoutPlanRaw, dietPlanRaw] = await Promise.all([
+        generateJson(workoutPrompt),
+        generateJson(dietPrompt),
+      ]);
 
-      // VALIDATE THE INPUT COMING FROM AI
-      let dietPlan = JSON.parse(dietPlanText);
-      dietPlan = validateDietPlan(dietPlan);
+      const workoutPlan = validateWorkoutPlan(workoutPlanRaw);
+      const dietPlan = validateDietPlan(dietPlanRaw);
 
       // save to our DB: CONVEX
       const planId = await ctx.runMutation(internal.plans.createPlan, {
-        userId: user_id,
+        userId,
         dietPlan,
         isActive: true,
         workoutPlan,

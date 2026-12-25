@@ -116,6 +116,7 @@ export function createFitnessCoach(): CreateAssistantDTO {
           },
           server: {
             url: `${convexSiteUrl}/vapi/generate-program`,
+            timeoutSeconds: 60,
           },
         },
         {
