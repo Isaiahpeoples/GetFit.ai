@@ -91,6 +91,14 @@ http.route({
   }),
 });
 
+function toTitleCase(value: string) {
+  return value
+    .trim()
+    .split(/\s+/)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+    .join(" ");
+}
+
 function parseJsonObject(text: string) {
   const cleaned = text
     .trim()
@@ -345,7 +353,7 @@ http.route({
         dietPlan,
         isActive: true,
         workoutPlan,
-        name: `${fitness_goal} Plan - ${new Date().toLocaleDateString()}`,
+        name: `${toTitleCase(String(fitness_goal || "Custom"))} Plan - ${new Date().toLocaleDateString()}`,
       });
 
       return toolResult(toolCallId, 200, {

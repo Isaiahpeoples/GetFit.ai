@@ -34,7 +34,7 @@ const UserPrograms = () => {
           {USER_PROGRAMS.map((program) => (
             <Card
               key={program.id}
-              className="bg-card/90 backdrop-blur-sm border border-border hover:border-primary/50 transition-colors overflow-hidden gap-0 py-0"
+              className="h-full bg-card/90 backdrop-blur-sm border border-border hover:border-primary/50 transition-colors overflow-hidden gap-0 py-0"
             >
               <div className="flex items-center justify-between px-4 py-2 border-b border-border bg-background/70">
                 <div className="flex items-center gap-2">
@@ -72,7 +72,7 @@ const UserPrograms = () => {
                 </div>
               </CardHeader>
 
-              <CardContent className="px-5">
+              <CardContent className="px-5 flex-1">
                 <div className="space-y-5 pt-2">
                   <div className="flex items-start gap-3">
                     <div className="p-2 rounded-md bg-primary/10 text-primary mt-0.5">
@@ -110,7 +110,7 @@ const UserPrograms = () => {
                 </div>
               </CardContent>
 
-              <CardFooter className="px-5 py-4 border-t border-border mt-5">
+              <CardFooter className="px-5 py-4 border-t border-border mt-auto">
                 <Button asChild className="w-full bg-primary text-primary-foreground hover:bg-primary/90">
                   <Link href={`/programs/${program.id}`}>
                     View Program Details

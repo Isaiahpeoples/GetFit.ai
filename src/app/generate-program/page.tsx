@@ -79,8 +79,7 @@ const GenerateProgramPage = () => {
         })
         .join(" ");
 
-      if (text.includes("Meeting has ended")) {
-        console.log("Ignoring known error: Meeting has ended");
+      if (/meeting has ended|daily-js version/i.test(text)) {
         return;
       }
 
@@ -139,6 +138,12 @@ const GenerateProgramPage = () => {
     };
 
     const handleError = (error: unknown) => {
+      const text = getErrorText(error);
+
+      if (/meeting has ended|meeting ended|ejected|call ended/i.test(text)) {
+        return;
+      }
+
       setConnecting(false);
       setCallActive(false);
       setCallError(getCallErrorMessage(error));
