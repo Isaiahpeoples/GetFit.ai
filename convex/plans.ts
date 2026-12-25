@@ -1,4 +1,4 @@
-import { internalMutation, query } from "./_generated/server";
+import { internalMutation, mutation, query } from "./_generated/server";
 import { v } from "convex/values";
 
 const workoutPlanValidator = v.object({
@@ -49,6 +49,35 @@ export const createPlan = internalMutation({
     const planId = await ctx.db.insert("plans", args);
 
     return planId;
+  },
+});
+
+export const deletePlan = mutation({
+  args: { planId: v.id("plans") },
+  handler: async (ctx, args) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) {
+      throw new Error("Not authenticated");
+    }
+
+    const plan = await ctx.db.get(args.planId);
+    if (!plan || plan.userId !== identity.subject) {
+      throw new Error("Plan not found");
+    }
+
+    await ctx.db.delete(args.planId);
+
+    if (plan.isActive) {
+      const remainingPlans = await ctx.db
+        .query("plans")
+        .withIndex("by_user_id", (q) => q.eq("userId", identity.subject))
+        .order("desc")
+        .collect();
+
+      if (remainingPlans[0]) {
+        await ctx.db.patch(remainingPlans[0]._id, { isActive: true });
+      }
+    }
   },
 });
 

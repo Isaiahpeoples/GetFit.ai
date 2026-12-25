@@ -1,7 +1,7 @@
 "use client";
 
 import { useUser } from "@clerk/nextjs";
-import { useQuery } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import { useState } from "react";
 import ProfileHeader from "@/components/ProfileHeader";
@@ -10,7 +10,8 @@ import CornerElements from "@/components/CornerElements";
 import { toTitleCase } from "@/lib/planName";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { AppleIcon, CalendarIcon, DumbbellIcon } from "lucide-react";
+import { AppleIcon, CalendarIcon, DumbbellIcon, Trash2Icon } from "lucide-react";
+import { Id } from "../../../convex/_generated/dataModel";
 import {
   Accordion,
   AccordionContent,
@@ -23,13 +24,34 @@ const ProfilePage = () => {
   const userId = user?.id;
 
   const allPlans = useQuery(api.plans.getUserPlans, userId ? {} : "skip");
+  const deletePlan = useMutation(api.plans.deletePlan);
   const [selectedPlanId, setSelectedPlanId] = useState<null | string>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const activePlan = allPlans?.find((plan) => plan.isActive);
 
   const currentPlan = selectedPlanId
     ? allPlans?.find((plan) => plan._id === selectedPlanId)
     : activePlan;
+
+  const handleDeletePlan = async () => {
+    if (!currentPlan) return;
+
+    setDeleting(true);
+    setDeleteError(null);
+
+    try {
+      await deletePlan({ planId: currentPlan._id as Id<"plans"> });
+      setSelectedPlanId(null);
+      setConfirmDelete(false);
+    } catch (error) {
+      setDeleteError(error instanceof Error ? error.message : "The plan could not be deleted.");
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   if (!isLoaded || (userId && allPlans === undefined)) {
     return (
@@ -62,7 +84,11 @@ const ProfilePage = () => {
               {allPlans.map((plan) => (
                 <Button
                   key={plan._id}
-                  onClick={() => setSelectedPlanId(plan._id)}
+                  onClick={() => {
+                    setSelectedPlanId(plan._id);
+                    setConfirmDelete(false);
+                    setDeleteError(null);
+                  }}
                   className={`text-foreground border hover:text-white ${
                     selectedPlanId === plan._id
                       ? "bg-primary/20 text-primary border-primary"
@@ -84,12 +110,53 @@ const ProfilePage = () => {
             <div className="relative backdrop-blur-sm border border-border rounded-lg p-6">
               <CornerElements />
 
-              <div className="flex items-center gap-2 mb-4">
-                <div className="w-2 h-2 rounded-full bg-primary animate-pulse"></div>
-                <h3 className="text-lg font-bold">
-                  PLAN: <span className="text-primary">{toTitleCase(currentPlan.name)}</span>
-                </h3>
+              <div className="flex flex-col gap-3 mb-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-center gap-2">
+                  <div className="w-2 h-2 rounded-full bg-primary animate-pulse"></div>
+                  <h3 className="text-lg font-bold">
+                    PLAN: <span className="text-primary">{toTitleCase(currentPlan.name)}</span>
+                  </h3>
+                </div>
+
+                {confirmDelete ? (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm text-muted-foreground">Delete this plan?</span>
+                    <Button
+                      variant="destructive"
+                      size="sm"
+                      onClick={handleDeletePlan}
+                      disabled={deleting}
+                    >
+                      {deleting ? "Deleting..." : "Confirm Delete"}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setConfirmDelete(false)}
+                      disabled={deleting}
+                    >
+                      Cancel
+                    </Button>
+                  </div>
+                ) : (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                    onClick={() => {
+                      setConfirmDelete(true);
+                      setDeleteError(null);
+                    }}
+                  >
+                    <Trash2Icon className="h-4 w-4" />
+                    Delete Plan
+                  </Button>
+                )}
               </div>
+
+              {deleteError && (
+                <p className="text-sm text-destructive mb-4">{deleteError}</p>
+              )}
 
               <Tabs defaultValue="workout" className="w-full">
                 <TabsList className="mb-6 w-full grid grid-cols-2 bg-cyber-terminal-bg border">
