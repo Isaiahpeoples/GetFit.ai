@@ -1,3 +1,5 @@
+import type { CreateAssistantDTO } from "@vapi-ai/web/dist/api";
+
 const convexUrl = process.env.NEXT_PUBLIC_CONVEX_URL ?? "";
 const convexSiteUrl = convexUrl.replace(".convex.cloud", ".convex.site");
 
@@ -31,7 +33,7 @@ If the tool fails, apologize once and ask whether they want to try again.
 - Do not give medical diagnoses.
 - Do not end the call before the tool succeeds, unless the caller asks to stop.`;
 
-export function createFitnessCoach() {
+export function createFitnessCoach(): CreateAssistantDTO {
   return {
     name: "Fitness App Assistant",
     firstMessage:
@@ -72,30 +74,30 @@ export function createFitnessCoach() {
             description:
               "Save a personalized workout and diet plan after all intake answers have been collected.",
             parameters: {
-              type: "object",
+              type: "object" as const,
               properties: {
                 user_id: {
-                  type: "string",
+                  type: "string" as const,
                   description: "The exact account id provided in the system prompt.",
                 },
-                age: { type: "string", description: "The caller's age." },
-                height: { type: "string", description: "Height with its unit." },
-                weight: { type: "string", description: "Weight with its unit." },
+                age: { type: "string" as const, description: "The caller's age." },
+                height: { type: "string" as const, description: "Height with its unit." },
+                weight: { type: "string" as const, description: "Weight with its unit." },
                 injuries: {
-                  type: "string",
+                  type: "string" as const,
                   description: "Injuries or limitations. Use none if there are none.",
                 },
                 workout_days: {
-                  type: "string",
+                  type: "string" as const,
                   description: "Days available for workouts.",
                 },
-                fitness_goal: { type: "string", description: "Primary fitness goal." },
+                fitness_goal: { type: "string" as const, description: "Primary fitness goal." },
                 fitness_level: {
-                  type: "string",
+                  type: "string" as const,
                   description: "Beginner, intermediate, or advanced.",
                 },
                 dietary_restrictions: {
-                  type: "string",
+                  type: "string" as const,
                   description: "Dietary restrictions. Use none if there are none.",
                 },
               },
