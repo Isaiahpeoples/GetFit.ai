@@ -119,10 +119,61 @@ function validateDietPlan(plan: any) {
   return validatedPlan;
 }
 
+function parseToolArguments(value: unknown) {
+  if (typeof value === "string") {
+    try {
+      return JSON.parse(value);
+    } catch {
+      return null;
+    }
+  }
+
+  return value && typeof value === "object" ? value : null;
+}
+
+function extractProgramRequest(payload: any) {
+  const toolCalls = payload?.message?.toolCallList || payload?.message?.toolCalls;
+
+  if (Array.isArray(toolCalls) && toolCalls.length > 0) {
+    const toolCall = toolCalls[0];
+    return {
+      toolCallId: toolCall.id as string | undefined,
+      intake: parseToolArguments(toolCall.function?.arguments ?? toolCall.arguments) ?? {},
+    };
+  }
+
+  return { toolCallId: undefined as string | undefined, intake: payload ?? {} };
+}
+
+function jsonResponse(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+function toolResult(toolCallId: string | undefined, status: number, body: unknown) {
+  if (!toolCallId) return jsonResponse(body, status);
+
+  const result = JSON.stringify(body);
+  return jsonResponse(
+    {
+      results: [
+        status >= 400
+          ? { toolCallId, error: result }
+          : { toolCallId, result },
+      ],
+    },
+    200
+  );
+}
+
 http.route({
   path: "/vapi/generate-program",
   method: "POST",
   handler: httpAction(async (ctx, request) => {
+    let toolCallId: string | undefined;
+
     try {
       const expectedSecret = process.env.VAPI_SERVER_SECRET;
       if (expectedSecret) {
@@ -139,6 +190,9 @@ http.route({
       }
 
       const payload = await request.json();
+      const extracted = extractProgramRequest(payload);
+      toolCallId = extracted.toolCallId;
+      const intake = extracted.intake;
 
       const {
         user_id,
@@ -150,13 +204,10 @@ http.route({
         fitness_goal,
         fitness_level,
         dietary_restrictions,
-      } = payload;
+      } = intake;
 
       if (!user_id || typeof user_id !== "string") {
-        return new Response(JSON.stringify({ success: false, error: "Missing user_id" }), {
-          status: 400,
-          headers: { "Content-Type": "application/json" },
-        });
+        return toolResult(toolCallId, 400, { success: false, error: "Missing user_id" });
       }
 
       console.log("Payload is here:", payload);
@@ -273,32 +324,20 @@ http.route({
         name: `${fitness_goal} Plan - ${new Date().toLocaleDateString()}`,
       });
 
-      return new Response(
-        JSON.stringify({
-          success: true,
-          data: {
-            planId,
-            workoutPlan,
-            dietPlan,
-          },
-        }),
-        {
-          status: 200,
-          headers: { "Content-Type": "application/json" },
-        }
-      );
+      return toolResult(toolCallId, 200, {
+        success: true,
+        data: {
+          planId,
+          workoutPlan,
+          dietPlan,
+        },
+      });
     } catch (error) {
       console.error("Error generating fitness plan:", error);
-      return new Response(
-        JSON.stringify({
-          success: false,
-          error: error instanceof Error ? error.message : String(error),
-        }),
-        {
-          status: 500,
-          headers: { "Content-Type": "application/json" },
-        }
-      );
+      return toolResult(toolCallId, 500, {
+        success: false,
+        error: error instanceof Error ? error.message : String(error),
+      });
     }
   }),
 });

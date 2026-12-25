@@ -2,10 +2,55 @@
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { createFitnessCoach } from "@/lib/fitnessCoach";
 import { vapi } from "@/lib/vapi";
 import { useUser } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+
+function getErrorText(error: unknown): string {
+  if (!error) return "";
+  if (typeof error === "string") return error;
+  if (error instanceof Error) return error.message;
+
+  if (typeof error === "object") {
+    const value = error as {
+      message?: unknown;
+      error?: { message?: unknown };
+    };
+
+    if (typeof value.error?.message === "string") return value.error.message;
+    if (typeof value.message === "string") return value.message;
+
+    try {
+      return JSON.stringify(error);
+    } catch {
+      return String(error);
+    }
+  }
+
+  return String(error);
+}
+
+function getCallErrorMessage(error: unknown) {
+  const text = getErrorText(error);
+
+  if (/wallet balance|purchase more credits|upgrade your plan/i.test(text)) {
+    return "The voice coach cannot start because the Vapi account has no remaining credits.";
+  }
+
+  if (/workflows were retired/i.test(text)) {
+    return "The saved Vapi workflow is retired. Refresh the page and start the call again.";
+  }
+
+  if (/microphone|permission|notallowed|notfound|audio input/i.test(text)) {
+    return "The call could not be started. Check your microphone and try again.";
+  }
+
+  return text
+    ? `The call could not be started. ${text}`
+    : "The call could not be started. Please try again.";
+}
 
 const GenerateProgramPage = () => {
   const [callActive, setCallActive] = useState(false);
@@ -23,11 +68,18 @@ const GenerateProgramPage = () => {
   useEffect(() => {
     const originalError = console.error;
     console.error = function (msg, ...args) {
-      if (
-        msg &&
-        (msg.includes("Meeting has ended") ||
-          (args[0] && args[0].toString().includes("Meeting has ended")))
-      ) {
+      const text = [msg, ...args]
+        .map((value) => {
+          if (typeof value === "string") return value;
+          try {
+            return JSON.stringify(value);
+          } catch {
+            return String(value);
+          }
+        })
+        .join(" ");
+
+      if (text.includes("Meeting has ended")) {
         console.log("Ignoring known error: Meeting has ended");
         return;
       }
@@ -86,10 +138,10 @@ const GenerateProgramPage = () => {
       }
     };
 
-    const handleError = () => {
+    const handleError = (error: unknown) => {
       setConnecting(false);
       setCallActive(false);
-      setCallError("The call could not be completed. Check your microphone and try again.");
+      setCallError(getCallErrorMessage(error));
     };
 
     vapi
@@ -124,16 +176,22 @@ const GenerateProgramPage = () => {
           ? `${user.firstName} ${user.lastName || ""}`.trim()
           : "There";
 
-        await vapi.start(process.env.NEXT_PUBLIC_VAPI_WORKFLOW_ID!, {
+        const call = await vapi.start(createFitnessCoach(), {
           variableValues: {
             full_name: fullName,
             user_id: user?.id,
           },
         });
+
+        if (!call) {
+          setConnecting(false);
+          setCallError((current) => current ?? "The call could not be started. Please try again.");
+        }
       } catch (error) {
         console.log("Failed to start call", error);
+        vapi.stop();
         setConnecting(false);
-        setCallError("The call could not be started. Check your microphone and try again.");
+        setCallError(getCallErrorMessage(error));
       }
     }
   };
@@ -141,7 +199,7 @@ const GenerateProgramPage = () => {
   const userInitial = user?.firstName?.charAt(0) || user?.fullName?.charAt(0) || "Y";
 
   return (
-    <div className="flex flex-col text-foreground overflow-hidden pb-10">
+    <div className="flex flex-col flex-1 text-foreground overflow-hidden pb-10">
       <div className="container mx-auto px-4 h-full max-w-5xl">
         <div className="text-center mb-8">
           <h1 className="text-3xl font-bold">

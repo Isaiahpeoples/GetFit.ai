@@ -32,7 +32,7 @@ const ProfilePage = () => {
 
   if (!isLoaded || (userId && allPlans === undefined)) {
     return (
-      <section className="relative z-10 pt-4 pb-32 container mx-auto px-4">
+      <section className="relative z-10 pt-4 pb-32 flex-1 container mx-auto px-4">
         <div className="h-36 rounded-xl border border-border bg-card/60 animate-pulse mb-8" />
         <div className="h-64 rounded-xl border border-border bg-card/60 animate-pulse" />
       </section>
@@ -40,7 +40,7 @@ const ProfilePage = () => {
   }
 
   return (
-    <section className="relative z-10 pt-4 pb-32 flex-grow container mx-auto px-4">
+    <section className="relative z-10 pt-4 pb-32 flex-1 container mx-auto px-4">
       <ProfileHeader user={user} />
 
       {allPlans && allPlans.length > 0 ? (

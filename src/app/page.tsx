@@ -7,7 +7,7 @@ import Link from "next/link";
 
 const HomePage = () => {
   return (
-    <div className="flex flex-col min-h-screen text-foreground overflow-hidden">
+    <div className="flex flex-col flex-1 text-foreground overflow-hidden">
       <section className="relative z-10 py-10 md:py-16 flex-grow">
         <div className="container mx-auto px-4">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center relative">
