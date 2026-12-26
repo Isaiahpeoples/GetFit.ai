@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="https://online-project-images.s3.us-east-2.amazonaws.com/getfit/GetFit.ai.svg" height="55%" width="55%" alt="GetFit.ai Logo"/>
+</p>
+
 <div align="center" id="toc">
 <ul style="list-style: none">
 <summary>
@@ -23,6 +27,8 @@
 ## 💡 Project Overview
 
 **GetFit.ai** is a modern AI-powered fitness assistant that offers personalized workouts, diet plans, and real-time voice coaching. Built with **Next.js**, **Tailwind CSS**, **Vapi**, and **Gemini AI**, it allows users to converse naturally with an AI agent to receive custom health and fitness programs—all with responsive design and seamless authentication.
+
+The voice coach is a Vapi assistant defined in the app. After the call collects intake details, Convex generates the workout and meal plan with Gemini and saves it to the signed-in account.
 
 <br/>
 
@@ -50,12 +56,12 @@
 
 ## 📑 Key Features
 
-- 🎤 **Voice-Based AI Coaching** – Converse with your assistant about goals, routines, and preferences.
+- 🎤 **Voice-Based AI Coaching** – Talk with the GetFit coach about age, height, weight, injuries, schedule, goals, and diet.
 - 🏋️ **Custom Workouts** – Personalized plans based on user input, goals, and injuries.
 - 🥗 **Smart Meal Plans** – Tailored to dietary needs, allergies, and preferences.
 - 🔐 **Clerk Authentication** – Secure user login via Google, GitHub, or email/password.
-- 👤 **Demo User** – One-click demo sign-in for exploring the coaching flow.
-- 📋 **Program Management** – View history, track active programs, and switch as needed.
+- 👤 **Demo User** – One-click demo sign-in from the navigation bar.
+- 📋 **Program Management** – View saved plans, switch the active plan, and delete plans from Profile.
 - 📱 **Fully Responsive** – Optimized layout across phones, tablets, and desktops.
 
 <br/>
@@ -73,7 +79,7 @@ cd GetFit.ai
 npm install
 ```
 
-3. **Environment variables: Configure the .env file with the following keys**:
+3. **Environment variables**: create `.env.local` with the Next.js keys below.
 
 ```js
 # Clerk Authentication
@@ -88,22 +94,28 @@ NEXT_PUBLIC_CLERK_SIGN_UP_URL=/sign-up
 DEMO_USER_EMAIL=demo@getfit.ai
 
 # Vapi Voice AI
-NEXT_PUBLIC_VAPI_WORKFLOW_ID=
 NEXT_PUBLIC_VAPI_API_KEY=
-VAPI_SERVER_SECRET=
-
-# Gemini
-GEMINI_API_KEY=
-
-# Clerk webhook
-CLERK_WEBHOOK_SECRET=
 
 # Convex Database
 CONVEX_DEPLOYMENT=
 NEXT_PUBLIC_CONVEX_URL=
 ```
 
-4. **Start the development server**:
+4. **Convex environment variables**: set these on the Convex deployment. Gemini and the Clerk webhook run in Convex, not in the Next.js app.
+
+```bash
+npx convex env set GEMINI_API_KEY=your_gemini_key
+npx convex env set CLERK_WEBHOOK_SECRET=your_clerk_webhook_secret
+```
+
+`VAPI_SERVER_SECRET` is optional. If it is set in Convex, the plan-generation endpoint requires the same secret from Vapi.
+
+5. **Start Convex**, then start the Next.js app:
+
+```bash
+npx convex dev
+```
+
 ```bash
 npm run dev
 # or
@@ -116,23 +128,53 @@ bun dev
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+You can start editing the homepage by modifying `src/app/page.tsx`. The page auto-updates as you edit the file.
 
-This project uses [`next/font`](https://nextjs.org/docs/basic-features/font-optimization) to automatically optimize and load Inter, a custom Google Font.
+This project uses [`next/font`](https://nextjs.org/docs/basic-features/font-optimization) to automatically optimize and load Geist.
+
+<br/>
+
+## 🎙️ Voice Coach Setup
+
+Vapi workflows are retired, so GetFit.ai starts a Vapi assistant from `src/lib/fitnessCoach.ts`. A workflow ID is no longer required.
+
+1. Create a Vapi account and copy the **public** API key into `NEXT_PUBLIC_VAPI_API_KEY`.
+2. Add credits in the Vapi dashboard. Calls use the account wallet.
+3. Allow microphone access when the browser asks.
+4. Sign in, open **Generate**, and click **Start Call**.
+
+During the call, the coach collects:
+
+- Age
+- Height
+- Weight
+- Injuries or limitations
+- Workout days
+- Fitness goal
+- Fitness level
+- Dietary restrictions
+
+When those answers are complete, Vapi calls the Convex HTTP endpoint `/vapi/generate-program`. Convex generates the plans with Gemini and saves them to Profile.
+
+<br/>
+
+## 📋 Plans
+
+Each completed coaching call saves a new plan and marks it active. Profile lists every saved plan for the signed-in account.
+
+- Select a plan to view its workout and diet details.
+- Use **Delete Plan** to remove the plan currently on screen.
+- If the active plan is deleted and another plan remains, the newest remaining plan becomes active.
 
 <br/>
 
 ## 📂 Project Structure 📂
 
-- **/app: Next.js routes and API endpoints**
-
-- **/components: UI components and forms**
-
-- **/lib: Logic, helpers, and integrations (API calls, auth, utilities)**
-
-- **/convex: Convex backend functions for program handling**
-
-- **/public: Static assets and images**
+- **`src/app`**: Next.js routes and API endpoints, including demo sign-in
+- **`src/components`**: UI components and forms
+- **`src/lib`**: Voice coach, Vapi client, helpers, and auth styling
+- **`convex`**: Convex schema, plan storage, Clerk webhook, and Vapi plan-generation endpoint
+- **`public`**: Static assets and images
 
 <br/>
 
