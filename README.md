@@ -48,7 +48,7 @@ The voice coach is a Vapi assistant defined in the app. After the call collects 
 
 ## 📸 Project Screenshot
 
-![GetFit.ai Preview](https://online-project-images.s3.us-east-2.amazonaws.com/getfit/GetFit-1.png)
+![GetFit.ai Preview](https://online-project-images.s3.us-east-2.amazonaws.com/getfit/getfit.png)
 
 *A voice-first fitness assistant powered by AI, showing personalized programs and coaching interface.*
 
